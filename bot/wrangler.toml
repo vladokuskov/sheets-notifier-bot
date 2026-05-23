@@ -1,0 +1,26 @@
+name = "sheets-notifier-bot"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Cron drains debounced events, renews expiring Drive channels,
+# polls watches missing a channel, and flushes deferred (quiet-hours) messages.
+[triggers]
+crons = ["* * * * *"]
+
+# Secrets (set with `wrangler secret put <NAME>`):
+#   BOT_TOKEN                    Telegram bot token
+#   GOOGLE_CLIENT_ID
+#   GOOGLE_CLIENT_SECRET
+#   NEON_DATABASE_URL            postgres connection string (pooled)
+#   UPSTASH_REDIS_REST_URL
+#   UPSTASH_REDIS_REST_TOKEN
+#   WORKER_ENC_KEY               base64 32 bytes (AES-256-GCM)
+#   WEBAPP_SHARED_SECRET         shared with /webapp Pages Function
+#   ALLOWED_TELEGRAM_IDS         comma-separated numeric ids
+#   WEBAPP_URL                   https://<pages>.pages.dev
+#   PUBLIC_BASE_URL              https://<worker>.workers.dev
+#   DRIVE_WATCH_TOKEN_SECRET     hmac key for watch channel tokens
+
+[observability]
+enabled = true
