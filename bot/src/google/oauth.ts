@@ -5,7 +5,7 @@ import { decryptString, encryptString } from "../crypto.js";
 import type { Env } from "../env.js";
 
 export const SCOPES = [
-  "https://www.googleapis.com/auth/drive.file",
+  "https://www.googleapis.com/auth/drive.metadata.readonly",
   "https://www.googleapis.com/auth/spreadsheets.readonly",
   "openid",
   "email",

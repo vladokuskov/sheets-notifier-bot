@@ -16,10 +16,9 @@ crons = ["* * * * *"]
 #   UPSTASH_REDIS_REST_URL
 #   UPSTASH_REDIS_REST_TOKEN
 #   WORKER_ENC_KEY               base64 32 bytes (AES-256-GCM)
-#   WEBAPP_SHARED_SECRET         shared with /webapp Pages Function
+#   ADMIN_SECRET                 protects /admin/* endpoints
 #   ALLOWED_TELEGRAM_IDS         comma-separated numeric ids
-#   WEBAPP_URL                   https://<pages>.pages.dev
-#   PUBLIC_BASE_URL              https://<worker>.workers.dev
+#   PUBLIC_BASE_URL              https://<worker>.workers.dev (used as OAuth redirect URI)
 #   DRIVE_WATCH_TOKEN_SECRET     hmac key for watch channel tokens
 
 [observability]

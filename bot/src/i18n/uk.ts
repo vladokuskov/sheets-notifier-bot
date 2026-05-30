@@ -3,25 +3,23 @@ export const uk = {
     `Привіт, ${firstName}! 👋\n\nЯ сповіщатиму вас про зміни у ваших Google Таблицях.\n\nНатисніть кнопку нижче, щоб підключити Google-акаунт і обрати таблиці для відстеження.`,
   connectButton: "🔗 Підключити Google",
   notAllowed: "Доступ обмежено. Зверніться до адміністратора.",
-  alreadyConnected: "Google вже підключено. Використайте /add щоб додати таблицю, /sheets щоб переглянути активні відстеження.",
+  alreadyConnected:
+    "Google вже підключено. Використайте /add щоб додати таблицю, /sheets щоб переглянути активні відстеження.",
   connectFirst: "Спочатку підключіть Google через /start.",
-  pickerOpened: "Відкрив вікно вибору таблиць. Поверніться сюди, коли оберете.",
   connectedOk: "✅ Google підключено!",
   noWatches: "У вас поки немає активних відстежень. Використайте /add щоб додати таблицю.",
   watchesHeader: "📋 Активні відстеження:",
   watchLine: (i: number, ss: string, sheet: string, range: string | null) =>
-    `${i}. *${escapeMd(ss)}* → \`${escapeMd(sheet)}\`${range ? ` (${escapeMd(range)})` : ""}`,
+    `${i}. <b>${esc(ss)}</b> → <code>${esc(sheet)}</code>${range ? ` (${esc(range)})` : ""}`,
   removePrompt: "Оберіть, що видалити:",
   removed: "🗑 Відстеження видалено.",
-  addPickPrompt: "Натисніть кнопку нижче, щоб обрати таблиці:",
-  addPickButton: "📂 Обрати таблиці",
   noSheetsPicked: "Ви не обрали жодної таблиці.",
-  pickTabPrompt: (ss: string) => `Оберіть вкладку у таблиці *${escapeMd(ss)}*:`,
+  pickTabPrompt: (ss: string) => `Оберіть вкладку у таблиці <b>${esc(ss)}</b>:`,
   rangePrompt:
-    "Надішліть діапазон у форматі A1 (напр. `A1:D50`) або /skip, щоб відстежувати всю вкладку.",
+    "Надішліть діапазон у форматі A1 (напр. A1:D50) або /skip, щоб відстежувати всю вкладку.",
   rangeInvalid: "Не схоже на діапазон A1. Спробуйте ще раз або /skip.",
   watchAdded: (ss: string, sheet: string, range: string | null) =>
-    `✅ Додано відстеження для *${escapeMd(ss)}* → \`${escapeMd(sheet)}\`${range ? ` (${escapeMd(range)})` : ""}.`,
+    `✅ Додано відстеження для <b>${esc(ss)}</b> → <code>${esc(sheet)}</code>${range ? ` (${esc(range)})` : ""}.`,
   watchAddFailed: "❌ Не вдалося додати відстеження. Спробуйте пізніше.",
   settingsHeader: "⚙️ Налаштування",
   settingsCurrent: (qhs: number | null, qhe: number | null, tz: string) => {
@@ -36,9 +34,9 @@ export const uk = {
   quietOff: "✅ Тихі години вимкнено.",
   quietInvalid: "Невірний формат. Приклад: /quiet 22-08 або /quiet off.",
   notifTitle: (ss: string, sheet: string) =>
-    `🔔 Зміни у *${escapeMd(ss)}* → вкладка \`${escapeMd(sheet)}\``,
+    `🔔 Зміни у <b>${esc(ss)}</b> → вкладка <code>${esc(sheet)}</code>`,
   notifChange: (a1: string, before: string, after: string) =>
-    `• \`${escapeMd(a1)}\`: ${formatCell(before)} → ${formatCell(after)}`,
+    `• <code>${esc(a1)}</code>: ${formatCell(before)} → ${formatCell(after)}`,
   notifMore: (n: number) => `…і ще ${n} змін.`,
   notifOpen: "Відкрити в таблиці",
   cmdDescriptions: {
@@ -47,6 +45,7 @@ export const uk = {
     add: "Додати нове відстеження",
     remove: "Видалити відстеження",
     settings: "Налаштування (тихі години)",
+    logout: "Від'єднати Google",
     help: "Довідка",
   },
   help:
@@ -55,7 +54,8 @@ export const uk = {
     "/add — додати таблицю для відстеження\n" +
     "/sheets — список активних відстежень\n" +
     "/remove — видалити відстеження\n" +
-    "/settings — налаштування тихих годин",
+    "/settings — налаштування тихих годин\n" +
+    "/logout — від'єднати Google",
   cancelled: "Скасовано.",
 };
 
@@ -63,14 +63,17 @@ function pad(n: number): string {
   return n.toString().padStart(2, "0");
 }
 
-function escapeMd(s: string): string {
-  return s.replace(/([_*[\]()~`>#+\-=|{}.!\\])/g, "\\$1");
+function esc(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
 function formatCell(v: string): string {
-  if (v === "" || v === undefined || v === null) return "_(порожньо)_";
+  if (v === "" || v === undefined || v === null) return "<i>(порожньо)</i>";
   const trimmed = v.length > 40 ? v.slice(0, 40) + "…" : v;
-  return `"${escapeMd(trimmed)}"`;
+  return `"${esc(trimmed)}"`;
 }
 
-export { escapeMd };
+export { esc };

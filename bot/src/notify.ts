@@ -35,7 +35,7 @@ export async function sendNotification(
   if (changes.length === 0) return;
   const { text, url } = buildMessage(watch, changes);
   await bot.api.sendMessage(chatId, text, {
-    parse_mode: "MarkdownV2",
+    parse_mode: "HTML",
     link_preview_options: { is_disabled: true },
     reply_markup: {
       inline_keyboard: [[{ text: uk.notifOpen, url }]],

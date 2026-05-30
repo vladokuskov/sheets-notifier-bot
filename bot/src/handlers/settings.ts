@@ -10,9 +10,7 @@ export async function settingsHandler(ctx: BotContext): Promise<void> {
     await ctx.reply(uk.connectFirst);
     return;
   }
-  await ctx.reply(uk.settingsCurrent(u.quietHoursStart, u.quietHoursEnd, u.tz), {
-    parse_mode: "MarkdownV2",
-  });
+  await ctx.reply(uk.settingsCurrent(u.quietHoursStart, u.quietHoursEnd, u.tz));
 }
 
 export async function quietHandler(ctx: BotContext): Promise<void> {

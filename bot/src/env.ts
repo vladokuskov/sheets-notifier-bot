@@ -6,9 +6,8 @@ export interface Env {
   UPSTASH_REDIS_REST_URL: string;
   UPSTASH_REDIS_REST_TOKEN: string;
   WORKER_ENC_KEY: string;
-  WEBAPP_SHARED_SECRET: string;
+  ADMIN_SECRET: string;
   ALLOWED_TELEGRAM_IDS: string;
-  WEBAPP_URL: string;
   PUBLIC_BASE_URL: string;
   DRIVE_WATCH_TOKEN_SECRET: string;
 }

@@ -68,3 +68,26 @@ export async function getFileMeta(accessToken: string, fileId: string): Promise<
   if (!res.ok) throw new Error(`drive files.get failed: ${res.status} ${await res.text()}`);
   return (await res.json()) as SpreadsheetMeta;
 }
+
+export interface SpreadsheetListItem {
+  id: string;
+  name: string;
+}
+
+export async function listSpreadsheets(
+  accessToken: string,
+  pageSize = 50,
+): Promise<SpreadsheetListItem[]> {
+  const params = new URLSearchParams({
+    q: "mimeType='application/vnd.google-apps.spreadsheet' and trashed=false",
+    fields: "files(id,name)",
+    orderBy: "modifiedTime desc",
+    pageSize: String(pageSize),
+  });
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files?${params}`, {
+    headers: { authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) throw new Error(`drive files.list failed: ${res.status} ${await res.text()}`);
+  const j = (await res.json()) as { files?: SpreadsheetListItem[] };
+  return j.files ?? [];
+}
