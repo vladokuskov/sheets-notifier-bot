@@ -3,7 +3,7 @@ import type { Env } from "./env.js";
 import { createBot, registerCommands } from "./bot.js";
 import { handleDriveWebhook } from "./drive-webhook.js";
 import { runCron } from "./cron.js";
-import { webappConnect, webappPickFiles } from "./webapp-api.js";
+import { oauthStart, oauthCallback } from "./oauth-flow.js";
 
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -19,17 +19,17 @@ export default {
       return handleDriveWebhook(req, env);
     }
 
-    if (req.method === "POST" && url.pathname === "/webapp/connect") {
-      return webappConnect(req, env);
+    if (req.method === "GET" && url.pathname === "/oauth/start") {
+      return oauthStart(req, env);
     }
 
-    if (req.method === "POST" && url.pathname === "/webapp/pick") {
-      return webappPickFiles(req, env);
+    if (req.method === "GET" && url.pathname === "/oauth/callback") {
+      return oauthCallback(req, env);
     }
 
-    // One-shot admin endpoints — protected by WEBAPP_SHARED_SECRET.
+    // One-shot admin endpoints — protected by ADMIN_SECRET.
     if (req.method === "POST" && url.pathname === "/admin/register-commands") {
-      if (req.headers.get("x-webapp-secret") !== env.WEBAPP_SHARED_SECRET) {
+      if (req.headers.get("x-admin-secret") !== env.ADMIN_SECRET) {
         return new Response("forbidden", { status: 403 });
       }
       const bot = createBot(env);
@@ -37,7 +37,7 @@ export default {
       return Response.json({ ok: true });
     }
     if (req.method === "POST" && url.pathname === "/admin/set-webhook") {
-      if (req.headers.get("x-webapp-secret") !== env.WEBAPP_SHARED_SECRET) {
+      if (req.headers.get("x-admin-secret") !== env.ADMIN_SECRET) {
         return new Response("forbidden", { status: 403 });
       }
       const bot = createBot(env);

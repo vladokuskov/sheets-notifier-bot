@@ -7,9 +7,16 @@ import { whitelistMiddleware } from "./middleware/whitelist.js";
 import { uk } from "./i18n/uk.js";
 import { startHandler } from "./handlers/start.js";
 import { sheetsHandler } from "./handlers/sheets.js";
-import { addHandler, tabCallback, rangeMessage } from "./handlers/add.js";
+import {
+  addHandler,
+  tabCallback,
+  rangeMessage,
+  spreadsheetCallback,
+  spreadsheetPageCallback,
+} from "./handlers/add.js";
 import { removeHandler, removeCallback } from "./handlers/remove.js";
 import { settingsHandler, quietHandler } from "./handlers/settings.js";
+import { logoutHandler, logoutCallback } from "./handlers/logout.js";
 
 export interface CustomCtx {
   env: Env;
@@ -36,6 +43,7 @@ export function createBot(env: Env): Bot<BotContext> {
   bot.command("remove", removeHandler);
   bot.command("settings", settingsHandler);
   bot.command("quiet", quietHandler);
+  bot.command("logout", logoutHandler);
   bot.command("help", (ctx) => ctx.reply(uk.help));
   bot.command("cancel", async (ctx) => {
     const { redis, KEYS: _ } = await import("./redis.js");
@@ -47,8 +55,11 @@ export function createBot(env: Env): Bot<BotContext> {
     if (!handled) await ctx.reply(uk.cancelled);
   });
 
+  bot.callbackQuery(/^ss:/, spreadsheetCallback);
+  bot.callbackQuery(/^ssp:/, spreadsheetPageCallback);
   bot.callbackQuery(/^tab:/, tabCallback);
   bot.callbackQuery(/^rm:/, removeCallback);
+  bot.callbackQuery(/^logout:/, logoutCallback);
 
   bot.on("message:text", async (ctx, next) => {
     const handled = await rangeMessage(ctx);
@@ -69,6 +80,7 @@ export async function registerCommands(bot: Bot<BotContext>): Promise<void> {
     { command: "add", description: uk.cmdDescriptions.add },
     { command: "remove", description: uk.cmdDescriptions.remove },
     { command: "settings", description: uk.cmdDescriptions.settings },
+    { command: "logout", description: uk.cmdDescriptions.logout },
     { command: "help", description: uk.cmdDescriptions.help },
   ]);
 }

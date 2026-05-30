@@ -14,5 +14,5 @@ export async function sheetsHandler(ctx: BotContext): Promise<void> {
   rows.forEach((w, i) =>
     lines.push(uk.watchLine(i + 1, w.spreadsheetTitle, w.sheetTitle, w.rangeA1)),
   );
-  await ctx.reply(lines.join("\n"), { parse_mode: "MarkdownV2" });
+  await ctx.reply(lines.join("\n"), { parse_mode: "HTML" });
 }

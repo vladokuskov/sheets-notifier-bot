@@ -5,6 +5,7 @@ import { eq, isNull, lt, or } from "drizzle-orm";
 import { redis, KEYS } from "./redis.js";
 import { getAccessToken } from "./google/oauth.js";
 import { getFileMeta, startWatch, stopWatch } from "./google/drive.js";
+import type { SpreadsheetMeta } from "./google/drive.js";
 import { getValues, rangeForTab } from "./google/sheets.js";
 import { diffGrids } from "./diff.js";
 import { hmacHex } from "./crypto.js";
@@ -19,8 +20,46 @@ export async function runCron(env: Env): Promise<void> {
   const bot = new Bot(env.BOT_TOKEN);
 
   await drainPendingEvents(env, conn, r, bot);
+  await pollWatches(env, conn, r, bot);
   await flushDeferred(env, conn, r, bot);
   await renewExpiringChannels(env, conn);
+}
+
+// Drive push notifications for Google Sheets are delayed and unreliable (Drive
+// only pushes on committed revisions, which can lag by minutes to hours, and
+// channels can silently stall). Push alone is therefore not enough to deliver
+// notifications promptly. This pass polls each watch's headRevisionId directly
+// every cron tick so changes are detected within the cron cadence regardless of
+// whether (or when) a push arrives.
+async function pollWatches(
+  env: Env,
+  conn: ReturnType<typeof db>,
+  r: ReturnType<typeof redis>,
+  bot: Bot,
+): Promise<void> {
+  const all = await conn.select().from(watches);
+  for (const w of all) {
+    // Skip watches the push pipeline is already handling, to avoid double work.
+    const debounceLeft = await r.ttl(KEYS.debounce(w.id));
+    if (debounceLeft > 0) continue;
+    if (await r.get(KEYS.lock(w.id))) continue;
+
+    try {
+      const token = await getAccessToken(env, conn, w.userId);
+      const meta = await getFileMeta(token, w.spreadsheetId);
+      if (!meta.headRevisionId || meta.headRevisionId === w.lastRevisionId) continue;
+
+      const lockOk = await r.set(KEYS.lock(w.id), 1, { ex: 60, nx: true });
+      if (lockOk !== "OK") continue;
+      try {
+        await processWatch(env, conn, r, bot, w.id, { token, meta });
+      } finally {
+        await r.del(KEYS.lock(w.id));
+      }
+    } catch (err) {
+      console.error("pollWatch failed", w.id, err);
+    }
+  }
 }
 
 async function drainPendingEvents(
@@ -60,14 +99,15 @@ async function processWatch(
   r: ReturnType<typeof redis>,
   bot: Bot,
   watchId: number,
+  pre?: { token?: string; meta?: SpreadsheetMeta },
 ): Promise<void> {
   const [w] = await conn.select().from(watches).where(eq(watches.id, watchId)).limit(1);
   if (!w) return;
 
-  const token = await getAccessToken(env, conn, w.userId);
+  const token = pre?.token ?? (await getAccessToken(env, conn, w.userId));
 
   // Cheap revision check — skip if revision unchanged.
-  const meta = await getFileMeta(token, w.spreadsheetId);
+  const meta = pre?.meta ?? (await getFileMeta(token, w.spreadsheetId));
   if (meta.headRevisionId && w.lastRevisionId === meta.headRevisionId) {
     return;
   }
@@ -130,7 +170,7 @@ async function flushDeferred(
       try {
         const { text, url } = JSON.parse(item) as { text: string; url: string };
         await bot.api.sendMessage(id, text, {
-          parse_mode: "MarkdownV2",
+          parse_mode: "HTML",
           link_preview_options: { is_disabled: true },
           reply_markup: { inline_keyboard: [[{ text: "Відкрити в таблиці", url }]] },
         });
